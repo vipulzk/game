@@ -181,6 +181,47 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
     },i===keys.length-1)
     if(id==='tv')text(room.channel+1,x+19,y+23,8)
    })
+  }else if(p.club){
+   const b=p.buzz
+   const buzzRatio=Math.min(1,(b?.level||0)/1.4)
+   if(b?.blocked){
+    rect(left,bottom-53,width,53,15,'#2a0d26ed','#ff4fa3')
+    text(b.label,w/2,bottom-31,12,cream,width-24)
+    rect(left+12,bottom-14,width-24,7,3,'#140814')
+    rect(left+12,bottom-14,(width-24)*Math.min(1,b.recovery||0),7,3,gold)
+   }else if(p.club.bar){
+    rect(left,bottom-96,width,96,15,'#190c2bef','#ff4fa388')
+    const barTitle=p.club.bar==='west'?'Main Bar · 2027':'VIP Bar · 2027'
+    text(barTitle,left+10,bottom-79,12,cream,width*.55,'left')
+    text(`Beer ${b?.beers||0} · Whiskey ${b?.whiskeys||0}`,left+width-10,bottom-79,10,gold,width*.42,'right')
+    rect(left+10,bottom-63,width-20,6,3,'#0d0618')
+    if(buzzRatio>0)rect(left+10,bottom-63,(width-20)*buzzRatio,6,3,b.level>=1.15?'#ff4fa3':b.level>=.65?'#ff9f43':'#48f5ff')
+    const bw=Math.floor((width-28)/3)
+    button('drinkBeer','Beer',left+8,bottom-50,bw,42,()=>world.current.drink('beer'),true,!b?.canDrink)
+    button('drinkWhiskey','Whiskey',left+14+bw,bottom-50,bw,42,()=>world.current.drink('whiskey'),true,!b?.canDrink)
+    button('clubView',p.club.firstPerson?'3rd View':'1st View',left+20+bw*2,bottom-50,width-bw*2-28,42,()=>world.current.toggleClubView())
+   }else if(p.club.atExit){
+    rect(left,bottom-53,width,53,15,'#190c2bef','#48f5ff88')
+    text('Secret Lounge Exit',left+10,bottom-27,12,cream,width-124,'left')
+    button('clubExit','Exit Door',left+width-110,bottom-47,102,41,()=>world.current.exitClub(),true)
+   }else{
+    rect(left,bottom-59,width,59,15,'#190c2bef','#ff4fa366')
+    const sub=b?.level>=.25?b.label+(b.stepsLeft!==null?` · ${b.stepsLeft}m`:''):'Happy New Year 2027 · Go to Bar!'
+    text(sub,left+10,bottom-40,11,b?.level>=1.15?'#ff80bf':gold,width-106,'left')
+    rect(left+10,bottom-22,Math.max(40,width-118),6,3,'#0d0618')
+    if(buzzRatio>0)rect(left+10,bottom-22,Math.max(40,width-118)*buzzRatio,6,3,b.level>=1.15?'#ff4fa3':b.level>=.65?'#ff9f43':'#48f5ff')
+    button('clubView',p.club.firstPerson?'3rd View':'1st View',left+width-92,bottom-49,84,41,()=>world.current.toggleClubView())
+   }
+  }else if(p.buzz?.blocked){
+   rect(left,bottom-53,width,53,15,'#2a0d26ed','#ff4fa3')
+   text(p.buzz.label,w/2,bottom-31,12,cream,width-24)
+   rect(left+12,bottom-14,width-24,7,3,'#140814')
+   rect(left+12,bottom-14,(width-24)*Math.min(1,p.buzz.recovery||0),7,3,gold)
+  }else if(p.atSecretDoor){
+   rect(left,bottom-53,width,53,15,'#1c0d29ef','#ff4fa388')
+   text('Unmarked shutter',left+10,bottom-34,12,cream,width-108,'left')
+   text('Secret latch (E)',left+10,bottom-18,10,gold,width-108,'left')
+   button('enterClub','Enter',left+width-94,bottom-47,86,41,()=>world.current.enterClub(),true)
   }else if(p.shop){
    const near=p.shop.nearby
    rect(left,bottom-53,width,53,15,ink,'#e4b55866')
@@ -257,20 +298,22 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   const edge=Math.max(12,parseFloat(css.scrollPaddingLeft)||0)
   const right=w-edge
   const dw=Math.min(161,w*.26)
-  rect(edge,11,dw,57,14,ink)
-  text(room?'TV wala ghar':p.shop?'Pawn Shop':magic?'Jaadu Show':p.area?.[0]||'Colony Road',edge+dw/2,29,15,cream,dw-12)
-  text(state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/4 online':'Joining…',edge+dw/2,50,11,mint,dw-12)
+  rect(edge,11,dw,57,14,p.club?'#1f0e33ef':ink,p.club?'#ff4fa388':'')
+  text(p.club?'Secret Lounge':room?'TV wala ghar':p.shop?'Pawn Shop':magic?'Jaadu Show':p.area?.[0]||'Colony Road',edge+dw/2,29,15,cream,dw-12)
+  text(p.club?'New Year 2027':state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/4 online':'Joining…',edge+dw/2,50,11,p.club?gold:mint,dw-12)
   button('exit',room?'@exit':'Exit',right-50,11,50,42,()=>{p.world.current?.exit();location.assign('/')})
   if(p.failed){text('3D unavailable. Enable WebGL 2 and reload.',w/2,h/2,16);return}
   button('sound',muted?'@mute':'@sound',right-98,11,43,42,p.sound)
-  if(!riding)button('mic',mic.on?'@mic':'@off',right-146,11,43,42,()=>voice.toggle(),mic.on,muted||!state.id||state.retry)
-  if(!riding&&mic.on){
+  if(!riding&&!p.club)button('mic',mic.on?'@mic':'@off',right-146,11,43,42,()=>voice.toggle(),mic.on,muted||!state.id||state.retry)
+  if(!riding&&!p.club&&mic.on){
    rect(right-115,14,9,9,5,mic.count?'#0e8253':'#83521b',cream)
-  }else if(!riding&&mic.text&&mic.text!=='Mic off'){
+  }else if(!riding&&!p.club&&mic.text&&mic.text!=='Mic off'){
    rect(right-232,60,158,26,9,ink)
    text(mic.text,right-153,73,11,cream,148)
   }
-  if(!room?.seated&&!riding){
+  if(p.club){
+   button('leaveClub','Leave',right-88,60,88,38,()=>p.world.current.exitClub())
+  }else if(!room?.seated&&!riding){
    button('map',room?'@map':'',right-68,60,68,room?43:79,()=>p.toggle(true))
    if(!room){chart(right-62,63,56);text('Map',right-34,129,11,gold)}
   }
@@ -282,7 +325,7 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
    text(nav.arrived?'Arrived':nav.metres?nav.metres+' m · Follow trail':'Find open path',w/2-4,43,10,mint,nw-70)
    button('clear','×',x+nw-39,15,36,40,()=>p.world.current.navigate(-1))
   }
-  const walk=!(room?.seated||p.watch||riding||(p.food&&p.food.phase!=='hold'))
+  const walk=!(room?.seated||p.watch||riding||p.buzz?.blocked||(p.food&&p.food.phase!=='hold'))
   const r=Math.min(55,h*.14,w*.083),base=h-Math.max(16,parseFloat(css.scrollPaddingBottom)||0)
   const jumpLift=Math.max(0,Math.min(60,base-202))
   if(walk){
